@@ -18,29 +18,45 @@ function datumData(beneficiaryKey, lockerKey, total, start, end, recovery){
   ]);
 }
 async function connect(name){
+  const api = window.cardano?.[name];
+  if(!api || typeof api.enable!=="function"){
+    const msg=`Connect ${name} gagal: ekstensi ${name} tidak terdeteksi di browser ini. Install/unlock ${name}, set network Preprod, lalu refresh halaman.`;
+    $("walletStatus").textContent=msg; log(msg); return;
+  }
   try{
+    log(`Connect ${name}… approve di popup wallet.`);
     wallet = await BrowserWallet.enable(name); walletName=name;
     const net = await wallet.getNetworkId();
-    if(net!==0){ log(`Wallet ${name} bukan testnet (networkId ${net}). Ganti ke Preprod dulu.`); wallet=null; return; }
+    if(net!==0){ const msg=`Wallet ${name} bukan testnet (networkId ${net}). Ganti network ke Preprod di ${name}, lalu klik Connect lagi.`; $("walletStatus").textContent=msg; log(msg); wallet=null; return; }
     myAddress = await wallet.getChangeAddress();
     myKeyHash = resolvePaymentKeyHash(myAddress);
     if(!$("beneficiary").value) $("beneficiary").value=myAddress;
+    window.__vestpayConnected=true;
     $("walletStatus").textContent=`Terhubung: ${name} · ${myAddress}`;
     log(`Connect ${name} OK (preprod). Alamat ${myAddress}`);
     await refreshLocks();
-  }catch(e){ log("Connect gagal: "+(e?.message||e)); }
+  }catch(e){
+    const msg="Connect "+name+" gagal: "+(e?.message||e?.info||JSON.stringify(e))+". Pastikan wallet ter-unlock, network Preprod, dan approve popup connect-nya.";
+    $("walletStatus").textContent=msg; log(msg);
+  }
 }
+function detectedWallets(){
+  try{ return window.cardano ? Object.keys(window.cardano).filter(k=>typeof window.cardano[k]?.enable==="function") : []; }
+  catch(e){ return []; }
+}
+let walletLogDone=false;
 function renderWallets(){
-  const names = window.cardano ? Object.keys(window.cardano).filter(k=>window.cardano[k]?.enable) : [];
+  // Tombol eternl/lace SELALU tampil dan selalu bisa diklik (tidak disabled):
+  // klik saat wallet absen menghasilkan pesan error jelas, bukan tombol mati.
+  const names = detectedWallets();
   const box=$("wallets"); box.innerHTML="";
   const preferred=["eternl","lace",...names.filter(n=>!["eternl","lace"].includes(n))];
   for(const n of [...new Set(preferred)]){
-    const b=document.createElement("button"); b.textContent="Connect "+n;
-    b.disabled=!names.includes(n); if(b.disabled) b.title=n+" tidak terdeteksi";
+    const b=document.createElement("button"); b.type="button"; b.dataset.connect=n;
+    b.textContent="Connect "+n+(names.includes(n)?"":" (belum terdeteksi)");
     b.onclick=()=>connect(n); box.appendChild(b);
   }
-  if(!names.length) log("Tidak ada wallet CIP-30 terdeteksi. Install/buka Eternl atau Lace, set Preprod, refresh.");
-  else log("Wallet terdeteksi: "+names.join(", "));
+  if(names.length && !walletLogDone){ walletLogDone=true; log("Wallet terdeteksi: "+names.join(", ")); }
 }
 async function lock(){
   if(!wallet) return log("Connect wallet dulu.");
@@ -136,5 +152,17 @@ async function claim(i){
 }
 $("lock").onclick=lock;
 $("refresh").onclick=refreshLocks;
+window.__vestpayConnect=connect;
 renderWallets();
+// Ekstensi wallet sering menyuntik window.cardano sesudah load: poll ulang
+// deteksi selama 15 detik agar label tombol/status mengikuti keadaan nyata.
+let pollTries=0;
+const pollTimer=setInterval(()=>{
+  renderWallets();
+  if(detectedWallets().length || ++pollTries>=15){
+    clearInterval(pollTimer);
+    if(!detectedWallets().length && !window.__vestpayConnected)
+      log("Tidak ada wallet CIP-30 terdeteksi. Unlock Eternl/Lace di browser ini, set Preprod, refresh.");
+  }
+},1000);
 fetch("https://preprod.koios.rest/api/v1/tip").then(r=>r.json()).then(([t])=>log(`Koios preprod tip epoch ${t.epoch_no} block ${t.block_height} (tanpa API key).`)).catch(()=>log("Koios tip tidak terjangkau."));

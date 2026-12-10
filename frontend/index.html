@@ -1,28 +1,140 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>VestPay Preprod — Lock & Claim</title>
-<style>body{font-family:system-ui;max-width:760px;margin:2rem auto;padding:0 1rem;line-height:1.5}label{display:block;margin:.6rem 0}input{width:100%;padding:.5rem;box-sizing:border-box}button{padding:.6rem 1.1rem;margin:.3rem .3rem .3rem 0;cursor:pointer}.card{border:1px solid #bbb;border-radius:12px;padding:1rem;margin-top:1rem}pre{background:#111;color:#eee;padding:1rem;border-radius:12px;white-space:pre-wrap;max-height:320px;overflow:auto}code{word-break:break-all}</style></head>
+<title>VestPay Preprod — Lock &amp; Claim</title>
+<style>
+:root{--bg:#070b16;--panel:rgba(255,255,255,.045);--panel2:rgba(255,255,255,.07);--line:rgba(255,255,255,.1);--text:#eef2ff;--muted:#9aa7c7;--accent:#2dd4bf;--accent2:#818cf8;--danger:#fda4af;--radius:18px}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);background:radial-gradient(900px 500px at 15% -10%,rgba(45,212,191,.22),transparent 60%),radial-gradient(900px 600px at 90% 0%,rgba(129,140,248,.25),transparent 60%),var(--bg);min-height:100vh}
+.wrap{max-width:880px;margin:0 auto;padding:28px 18px 56px}
+header{display:flex;align-items:center;gap:14px;margin-bottom:26px}
+.logo{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-weight:800;font-size:22px;color:#06231f;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 10px 30px rgba(45,212,191,.35)}
+header h1{font-size:24px;margin:0;letter-spacing:-.02em}
+header p{margin:2px 0 0;color:var(--muted);font-size:13.5px}
+.badge{margin-left:auto;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);border:1px solid rgba(45,212,191,.45);background:rgba(45,212,191,.1);padding:6px 12px;border-radius:999px;white-space:nowrap}
+.hero h2{font-size:clamp(28px,5vw,42px);line-height:1.12;letter-spacing:-.03em;margin:6px 0 10px}
+.hero h2 span{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--muted);line-height:1.65;margin:0 0 8px;max-width:680px}
+.hero code{color:#c7d2fe;font-size:12.5px;word-break:break-all}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.step b{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#06231f;font-size:14px;margin-bottom:10px}
+.step h3{margin:0 0 5px;font-size:15px}
+.step p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.55}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:22px;margin-top:16px;backdrop-filter:blur(8px)}
+.card h2{margin:0 0 4px;font-size:18px;letter-spacing:-.01em}
+.card .sub{color:var(--muted);font-size:13.5px;margin:0 0 16px;line-height:1.55}
+#wallets{display:flex;flex-wrap:wrap;gap:12px}
+button{font:inherit;font-weight:700;border:0;border-radius:14px;padding:14px 22px;cursor:pointer;color:#06231f;background:linear-gradient(135deg,var(--accent),#5eead4);box-shadow:0 8px 24px rgba(45,212,191,.28);transition:transform .12s ease,filter .12s ease}
+button:hover{transform:translateY(-1px);filter:brightness(1.06)}
+button:active{transform:translateY(0)}
+#wallets button{flex:1 1 200px;font-size:16px;padding:16px 22px}
+#wallets button[data-connect="lace"]{background:linear-gradient(135deg,var(--accent2),#a5b4fc);color:#141233;box-shadow:0 8px 24px rgba(129,140,248,.3)}
+button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line);box-shadow:none}
+#walletStatus{margin:16px 0 0;padding:13px 15px;border-radius:14px;background:rgba(129,140,248,.1);border:1px solid rgba(129,140,248,.3);color:#c7d2fe;font-size:14px;line-height:1.55;word-break:break-all}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+label{display:block;font-size:13px;font-weight:600;color:var(--muted)}
+label.full{grid-column:1/-1}
+input{width:100%;margin-top:7px;padding:13px 14px;border-radius:13px;border:1px solid var(--line);background:rgba(0,0,0,.28);color:var(--text);font:inherit;font-size:15px;outline:none}
+input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(45,212,191,.2)}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
+.actions button{flex:1 1 200px;font-size:16px}
+#lastTx{color:var(--muted);font-size:14px;line-height:1.6;word-break:break-all}
+#lastTx a{color:var(--accent)}
+#locks{color:var(--muted);font-size:14.5px;line-height:1.6}
+#locks .card{background:rgba(45,212,191,.06);border-color:rgba(45,212,191,.25);color:var(--text)}
+#locks button{margin-top:12px}
+pre{background:#04060d;border:1px solid var(--line);color:#a7f3d0;padding:16px;border-radius:16px;white-space:pre-wrap;max-height:300px;overflow:auto;font-size:13px;line-height:1.6;margin:0}
+footer{color:var(--muted);font-size:12.5px;text-align:center;margin-top:26px;line-height:1.6}
+@media(max-width:640px){.steps,.grid{grid-template-columns:1fr}.badge{display:none}}
+</style></head>
 <body>
-<h1>VestPay — Preprod Lock &amp; Claim</h1>
-<p>Streamed payroll di Cardano <b>preprod</b> (test ADA saja, bukan uang asli).
-Chain data + submit via Koios preprod public API, <b>tanpa API key</b>.
-Validator: <code>addr_test1wqj2e2qpdq44khaapzswalng92sy7sgp72gqzgr6usy0cqc6n9tus</code></p>
-<ol>
-<li>Set Eternl/Lace ke <b>Preprod</b>, lalu Connect.</li>
-<li>Lock default <b>5 tADA</b>, vesting <b>3 menit</b> ke alamatmu sendiri (demo), sign di wallet.</li>
-<li>Tunggu ±30 detik, klik <b>Refresh locks</b>. Tunggu vesting berjalan (atau sampai End), klik <b>Claim vested</b>, sign lagi.</li>
-</ol>
-<div id="wallets"></div>
-<p id="walletStatus">Wallet belum terhubung.</p>
-<label>Jumlah lock (tADA) <input id="amount" type="number" value="5" min="2" step="0.5"></label>
-<label>Durasi vesting (menit) <input id="minutes" type="number" value="3" min="1" step="1"></label>
-<label>Beneficiary (yang boleh claim; default alamatmu) <input id="beneficiary" placeholder="addr_test1…"></label>
-<button id="lock">Lock tADA</button>
-<button id="refresh">Refresh locks</button>
-<p id="lastTx"></p>
-<h2>Lock milikmu</h2>
-<div id="locks">Connect wallet untuk melihat lock milikmu.</div>
-<h2>Log</h2>
-<pre id="log">VestPay preprod siap.</pre>
-<script src="./app.js"></script>
+<div class="wrap">
+<header>
+  <div class="logo">V</div>
+  <div><h1>VestPay</h1><p>Streamed payroll &amp; vesting di Cardano</p></div>
+  <div class="badge">Preprod · test ADA</div>
+</header>
+
+<section class="hero">
+  <h2>Gaji mengalir per detik,<br><span>claim kapan pun vested.</span></h2>
+  <p>Lock test ADA ke validator VestPay, dana ter-vesting linear selama durasi yang kamu tentukan, beneficiary bisa claim bagian yang sudah vested kapan saja — sisa tetap terkunci on-chain. Data chain &amp; submit via Koios preprod, tanpa API key.</p>
+  <p>Validator: <code>addr_test1wqj2e2qpdq44khaapzswalng92sy7sgp72gqzgr6usy0cqc6n9tus</code></p>
+</section>
+
+<section class="steps">
+  <div class="step"><b>1</b><h3>Connect wallet</h3><p>Set Eternl/Lace ke network <strong>Preprod</strong>, lalu klik Connect di bawah dan approve popup-nya.</p></div>
+  <div class="step"><b>2</b><h3>Lock tADA</h3><p>Default demo: lock 5 tADA, vesting 3 menit ke alamatmu sendiri. Sign di wallet.</p></div>
+  <div class="step"><b>3</b><h3>Claim vested</h3><p>Tunggu ±30 detik, klik Refresh locks, lalu Claim vested dan sign lagi.</p></div>
+</section>
+
+<section class="card">
+  <h2>1 · Connect wallet</h2>
+  <p class="sub">Tombol di bawah selalu tampil. Kalau ekstensi belum terdeteksi, klik saja — halaman akan menjelaskan persis apa yang kurang.</p>
+  <div id="wallets">
+    <button type="button" data-connect="eternl">Connect eternl</button>
+    <button type="button" data-connect="lace">Connect lace</button>
+  </div>
+  <p id="walletStatus">Wallet belum terhubung. Mendeteksi wallet CIP-30…</p>
+</section>
+
+<section class="card">
+  <h2>2 · Lock tADA</h2>
+  <p class="sub">Jumlah dan durasi bisa diubah. Beneficiary kosong = alamat wallet-mu sendiri.</p>
+  <div class="grid">
+    <label>Jumlah lock (tADA)<input id="amount" type="number" value="5" min="2" step="0.5"></label>
+    <label>Durasi vesting (menit)<input id="minutes" type="number" value="3" min="1" step="1"></label>
+    <label class="full">Beneficiary (yang boleh claim)<input id="beneficiary" placeholder="addr_test1…"></label>
+  </div>
+  <div class="actions">
+    <button type="button" id="lock">Lock tADA</button>
+    <button type="button" id="refresh" class="secondary">Refresh locks</button>
+  </div>
+  <p id="lastTx"></p>
+</section>
+
+<section class="card">
+  <h2>3 · Lock milikmu</h2>
+  <p class="sub">Lock yang beneficiary-nya wallet terhubung, dengan vested/claimable live.</p>
+  <div id="locks">Connect wallet untuk melihat lock milikmu.</div>
+</section>
+
+<section class="card">
+  <h2>Log</h2>
+  <p class="sub">Semua status dan error tampil di sini.</p>
+  <pre id="log">VestPay preprod siap.</pre>
+</section>
+
+<footer>VestPay · Cardano preprod testnet — test ADA saja, bukan uang asli.<br>Validator Aiken di atas ContractsLibrary Linear Vesting · Koios public API tanpa key.</footer>
+</div>
+<script>
+// Fallback inline (jalan walau bundle app.js gagal/lambat): tombol Connect
+// selalu tampil, deteksi CIP-30 dipoll karena ekstensi wallet menyuntik
+// window.cardano sesudah page load, dan semua kegagalan dilaporkan jelas.
+(function(){
+  var status=document.getElementById("walletStatus"), logEl=document.getElementById("log");
+  function say(m){ if(logEl){logEl.textContent+="\n"+new Date().toLocaleTimeString()+" "+m; logEl.scrollTop=logEl.scrollHeight;} }
+  function detected(){ try{return window.cardano?Object.keys(window.cardano).filter(function(k){return window.cardano[k]&&typeof window.cardano[k].enable==="function";}):[];}catch(e){return[];} }
+  var tries=0;
+  function poll(){
+    if(window.__vestpayConnected) return;
+    var names=detected();
+    if(names.length){ status.textContent="Wallet terdeteksi: "+names.join(", ")+". Klik Connect eternl/lace (set Preprod dulu)."; }
+    else if(++tries>=10){ status.textContent="Wallet CIP-30 TIDAK terdeteksi. Buka/unlock ekstensi Eternl atau Lace di browser ini, set network Preprod, lalu refresh halaman ini."; say("Tidak ada wallet CIP-30 terdeteksi (window.cardano kosong). Unlock Eternl/Lace, set Preprod, refresh."); return; }
+    else status.textContent="Wallet belum terdeteksi, menunggu ekstensi Eternl/Lace… ("+tries+")";
+    setTimeout(poll,1000);
+  }
+  document.getElementById("wallets").addEventListener("click",function(ev){
+    var b=ev.target.closest("[data-connect]"); if(!b) return;
+    if(typeof window.__vestpayConnect==="function") return; // bundle menangani klik ini
+    var name=b.getAttribute("data-connect"), names=detected();
+    var msg=!names.includes(name)
+      ? "Connect "+name+" gagal: ekstensi "+name+" tidak terdeteksi di browser ini. Install/unlock "+name+", set Preprod, refresh halaman."
+      : "Connect "+name+" gagal: app.js belum termuat (bundle lambat/gagal). Tunggu beberapa detik lalu klik lagi, atau refresh halaman.";
+    status.textContent=msg; say(msg);
+  });
+  window.addEventListener("error",function(e){ say("Error halaman: "+(e.message||e.type)); });
+  poll();
+})();
+</script>
+<script src="./app.js?v=3" onerror="document.getElementById('walletStatus').textContent='app.js gagal dimuat. Refresh halaman; tombol Connect tetap tampil di atas.'"></script>
 </body></html>
