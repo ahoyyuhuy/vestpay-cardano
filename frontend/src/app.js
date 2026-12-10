@@ -56,10 +56,86 @@ const provider = {
     }));
   },
   async submitTx(tx){
-    if(wallet) return wallet.submitTx(tx);
-    throw new Error("Connect wallet dulu untuk submit.");
+    return submitSignedBytes(tx);
   }
 };
+
+// Submit jalur pasti, TIDAK lewat built.submit(): wrapper Mesh itu menelan
+// error asli wallet jadi "outcome unknown" tanpa sebab. Di sini byte signed
+// yang sama dicoba ke wallet dulu; bila wallet menolak/gagal, byte yang sama
+// persis disubmit ke Koios submittx (endpoint ini balas ACAO:* sehingga bisa
+// dari browser; fallback CORS proxy). Hasilnya selalu salah satu: tx hash,
+// atau error persis dari wallet + Koios — tidak ada "unknown".
+function errText(e, depth=0){
+  if(e==null) return String(e);
+  if(typeof e==="string") return e;
+  const parts=[];
+  if(e.code!==undefined) parts.push("code="+e.code);
+  if(e.info) parts.push("info="+e.info);
+  if(e.message) parts.push(e.message);
+  if(e.details) parts.push("details="+JSON.stringify(e.details));
+  if(!parts.length){ try{ parts.push(JSON.stringify(e)); }catch{ parts.push(String(e)); } }
+  let s=parts.join(" · ");
+  if(e.cause && depth<3) s+=" | cause: "+errText(e.cause, depth+1);
+  return s;
+}
+function hexToBytes(hex){
+  const b=new Uint8Array(hex.length/2);
+  for(let i=0;i<b.length;i++) b[i]=parseInt(hex.substr(i*2,2),16);
+  return b;
+}
+async function koiosSubmit(signedTxHex){
+  const body=hexToBytes(signedTxHex);
+  const attempts=[
+    ["Koios langsung", KOIOS+"submittx"],
+    ["Koios via CORS proxy", "https://corsproxy.link/?"+encodeURIComponent(KOIOS+"submittx")]
+  ];
+  let lastErr="";
+  for(const [label,url] of attempts){
+    try{
+      const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/cbor"},body});
+      const text=(await r.text()).trim();
+      if(r.ok){
+        let hash=text; try{ hash=JSON.parse(text); }catch{}
+        if(typeof hash==="string" && /^[0-9a-f]{64}$/i.test(hash)) return hash;
+        throw new Error(label+" balas HTTP "+r.status+" tanpa tx hash: "+text.slice(0,500));
+      }
+      // Penolakan ledger dari Koios itu pasti: byte sama akan ditolak juga
+      // lewat proxy, jadi langsung lempar error persisnya.
+      throw new Error(label+" menolak tx (HTTP "+r.status+"): "+text.slice(0,2000));
+    }catch(e){
+      lastErr=errText(e);
+      if(/menolak tx/.test(lastErr)) throw e;
+      log(label+" submit gagal jaringan: "+lastErr);
+    }
+  }
+  throw new Error("Submit Koios gagal: "+lastErr);
+}
+async function submitSignedBytes(signedTxHex){
+  if(wallet){
+    try{
+      const hash=await wallet.submitTx(signedTxHex);
+      log("Wallet submit OK: "+hash);
+      return hash;
+    }catch(e){
+      log("Wallet submit gagal: "+errText(e)+" — coba byte signed yang sama via Koios submittx…");
+    }
+  }
+  const hash=await koiosSubmit(signedTxHex);
+  log("Koios submit OK: "+hash);
+  return hash;
+}
+async function signAndSubmit(built,label){
+  await built.sign();
+  const signedTx=built.signedTx;
+  if(!signedTx) throw new Error(label+": signature belum lengkap, missing="+JSON.stringify(built.missing));
+  let localHash=""; try{ localHash=JSON.parse(JSON.stringify(built)).txHash||""; }catch{}
+  if(localHash) log(label+" tx hash (lokal, sebelum submit): "+localHash);
+  const hash=await submitSignedBytes(signedTx);
+  if(localHash && hash && hash.toLowerCase()!==localHash.toLowerCase())
+    log("PERINGATAN: hash submit "+hash+" != hash lokal "+localHash);
+  return hash||localHash;
+}
 
 function log(msg){ const el=$("log"); el.textContent += `\n${new Date().toLocaleTimeString()} ${msg}`; el.scrollTop=el.scrollHeight; }
 function ada(l){ return (Number(l)/1e6).toFixed(6).replace(/0+$/,"").replace(/\.$/,"")+" tADA"; }
@@ -129,12 +205,11 @@ async function lock(){
       output({address:SCRIPT_ADDRESS,value:{lovelace:total},datum:{type:"inline",data:datum},label:"vestpay-lock"})
     ],{payer:wallet});
     log(`Tx lock siap, fee ${ada(built.fee)}. Sign di wallet…`);
-    await built.sign();
-    const txHash=await built.submit();
+    const txHash=await signAndSubmit(built,"Lock");
     log(`LOCK terkirim: ${txHash}`);
     $("lastTx").innerHTML=`Lock tx: <a target="_blank" href="https://preprod.cardanoscan.io/transaction/${txHash}">${txHash}</a>. Tunggu ±30 detik lalu klik Refresh locks, tunggu vesting, lalu Claim.`;
     setTimeout(refreshLocks,30000);
-  }catch(e){ log("Lock gagal: "+(e?.message||JSON.stringify(e))); }
+  }catch(e){ log("Lock gagal: "+errText(e)); }
 }
 function parseDatum(cbor){
   try{
@@ -197,12 +272,11 @@ async function claim(i){
     const builder=new TxBuilder({network:"preprod",provider});
     const built=await builder.build(parts,{payer:wallet});
     log(`Tx claim siap, fee ${ada(built.fee)}. Sign di wallet…`);
-    await built.sign();
-    const txHash=await built.submit();
+    const txHash=await signAndSubmit(built,"Claim");
     log(`CLAIM terkirim: ${txHash}`);
     $("lastTx").innerHTML=`Claim tx: <a target="_blank" href="https://preprod.cardanoscan.io/transaction/${txHash}">${txHash}</a>`;
     setTimeout(refreshLocks,30000);
-  }catch(e){ log("Claim gagal: "+(e?.message||JSON.stringify(e))); }
+  }catch(e){ log("Claim gagal: "+errText(e)); }
 }
 $("lock").onclick=lock;
 $("refresh").onclick=refreshLocks;
