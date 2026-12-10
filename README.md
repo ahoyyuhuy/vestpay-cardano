@@ -27,8 +27,9 @@ Linear Vesting.
   (enforced `> end_time`, so unvested funds cannot be clawed back early).
 - `off-chain/src/vesting.ts` — schedule math mirroring the on-chain
   `vested_quantity` (floored, monotonic), with unit tests.
-- `frontend/` — preprod schedule viewer with live vested/claimable amounts
-  and CIP-30 wallet connect.
+- `frontend/` + `docs/` — preprod lock & claim page (GitHub Pages): connect
+  Eternl/Lace (CIP-30), lock test ADA with a vesting datum, claim the vested
+  portion; chain data/submit via Koios preprod, no API key.
 
 ## Preprod deployment
 
@@ -41,8 +42,9 @@ Linear Vesting.
   carry native assets). The generated gift-card example and its Settings
   gate remain in the repo from the cardano-init template.
 
-> Note: a live preprod lock/claim transaction still needs a funded preprod
-> wallet (test ADA from the Cardano faucet). Chain data and submission go
+> Live page: https://ahoyyuhuy.github.io/vestpay-cardano/ — connect a
+> preprod wallet (Eternl/Lace), lock 5 tADA vesting over 3 minutes, sign;
+> wait, Refresh locks, Claim vested, sign again. Chain data and submission go
 > through the Koios preprod public API
 > (`https://preprod.koios.rest/api/v1`) — no API key or signup required.
 > `KOIOS_API_TOKEN` is optional, only for higher rate limits.
@@ -52,7 +54,8 @@ Linear Vesting.
 ```bash
 just build      # on-chain (Aiken) + off-chain (MeshJS)
 just test       # validator tests + off-chain tests + devnet integration
-just frontend   # http://localhost:4173 — preprod schedule viewer
+just frontend-build  # bundle docs/app.js for GitHub Pages
+just frontend   # http://localhost:4173 — preprod lock & claim page
 ```
 
 No provider key is needed: the default provider is Koios preprod public

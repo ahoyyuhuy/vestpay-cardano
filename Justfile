@@ -53,3 +53,9 @@ clean:
 # Frontend (preprod schedule viewer + CIP-30 connect)
 frontend:
     python3 -m http.server 4173 --directory frontend
+
+# Build the browser tx page bundle into docs/ (GitHub Pages) + frontend/
+frontend-build:
+    NODE_PATH=$PWD/off-chain/node_modules off-chain/node_modules/.bin/esbuild frontend/src/app.js --bundle --minify --platform=browser --format=iife --outfile=docs/app.js --alias:crypto=./frontend/src/crypto-shim.js --alias:events=./frontend/src/events-shim.js --alias:stream=$PWD/off-chain/node_modules/readable-stream/readable.js --alias:buffer=$PWD/off-chain/node_modules/buffer/index.js --alias:util=$PWD/off-chain/node_modules/util/util.js --alias:process=$PWD/off-chain/node_modules/process/browser.js --define:global=window --define:process.env.NODE_ENV='"production"'
+    cp docs/index.html frontend/index.html
+    cp docs/app.js frontend/app.js

@@ -1,51 +1,28 @@
 <!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>VestPay — streamed payroll on Cardano</title>
-<style>body{font-family:system-ui;max-width:720px;margin:2rem auto;padding:0 1rem;line-height:1.5}label{display:block;margin:.6rem 0}input{width:100%;padding:.5rem}button{padding:.6rem 1.2rem;margin-top:.6rem}.card{border:1px solid #ccc;border-radius:12px;padding:1rem;margin-top:1rem}progress{width:100%}</style></head>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VestPay Preprod — Lock & Claim</title>
+<style>body{font-family:system-ui;max-width:760px;margin:2rem auto;padding:0 1rem;line-height:1.5}label{display:block;margin:.6rem 0}input{width:100%;padding:.5rem;box-sizing:border-box}button{padding:.6rem 1.1rem;margin:.3rem .3rem .3rem 0;cursor:pointer}.card{border:1px solid #bbb;border-radius:12px;padding:1rem;margin-top:1rem}pre{background:#111;color:#eee;padding:1rem;border-radius:12px;white-space:pre-wrap;max-height:320px;overflow:auto}code{word-break:break-all}</style></head>
 <body>
-<h1>VestPay</h1>
-<p>Streamed payroll / contributor vesting for small Cardano teams, built on
-ContractsLibrary Linear Vesting. Network: <b>preprod</b>. Enter a schedule to
-see vested / claimable amounts live; locking and claiming are signed by your
-own wallet (CIP-30) against the <code>vestpay</code> validator.</p>
-<label>Total ADA <input id="total" type="number" value="100" min="1"></label>
-<label>Start <input id="start" type="datetime-local"></label>
-<label>End <input id="end" type="datetime-local"></label>
-<label>Recovery (after end) <input id="recovery" type="datetime-local"></label>
-<p>Chain data: <b>Koios preprod public API</b>
-(<code>https://preprod.koios.rest/api/v1</code>) — no API key or signup
-required. <span id="tip">Checking chain tip…</span></p>
-<button id="connect">Connect wallet (CIP-30)</button>
-<div class="card" id="out">Fill the schedule.</div>
-<script>
-const $=id=>document.getElementById(id);
-const now=new Date(); const iso=d=>d.toISOString().slice(0,16);
-$('start').value=iso(now); $('end').value=iso(new Date(now.getTime()+30*864e5));
-$('recovery').value=iso(new Date(now.getTime()+37*864e5));
-function render(){
-  const total=Number($('total').value)*1e6, start=Date.parse($('start').value),
-        end=Date.parse($('end').value), t=Date.now();
-  if(!(start<end)||!(total>0)){$('out').textContent='Invalid schedule.';return;}
-  const vested=t<=start?0:t>=end?total:Math.floor(total*(t-start)/(end-start));
-  $('out').innerHTML=`<progress value="${vested}" max="${total}"></progress>
-  <p>Vested: <b>${(vested/1e6).toFixed(6)} ADA</b> of ${total/1e6} ADA
-  (${(100*vested/total).toFixed(2)}%)<br>Still locked: ${((total-vested)/1e6).toFixed(6)} ADA<br>
-  Ends: ${new Date(end).toLocaleString()}</p>`;
-}
-document.querySelectorAll('input').forEach(i=>i.addEventListener('input',render));
-render(); setInterval(render,1000);
-fetch('https://preprod.koios.rest/api/v1/tip')
-  .then(r=>{if(!r.ok)throw new Error(r.status);return r.json();})
-  .then(([tip])=>{$('tip').textContent=
-    `Live tip: epoch ${tip.epoch_no}, block ${tip.block_height}, slot ${tip.abs_slot}.`;})
-  .catch(()=>{$('tip').textContent='Koios tip unavailable right now (schedule math still works offline).';});
-$('connect').onclick=async()=>{
-  const wallets=window.cardano?Object.keys(window.cardano):[];
-  if(!wallets.length){alert('No CIP-30 wallet found. Install a Cardano wallet set to preprod.');return;}
-  try{const api=await window.cardano[wallets[0]].enable();
-      const net=await api.getNetworkId();
-      alert(net===0?'Wallet connected on a testnet (preprod expected).':'Wallet is on mainnet — switch to preprod.');}
-  catch(e){alert('Wallet connection declined.');}
-};
-</script></body></html>
+<h1>VestPay — Preprod Lock &amp; Claim</h1>
+<p>Streamed payroll di Cardano <b>preprod</b> (test ADA saja, bukan uang asli).
+Chain data + submit via Koios preprod public API, <b>tanpa API key</b>.
+Validator: <code>addr_test1wqj2e2qpdq44khaapzswalng92sy7sgp72gqzgr6usy0cqc6n9tus</code></p>
+<ol>
+<li>Set Eternl/Lace ke <b>Preprod</b>, lalu Connect.</li>
+<li>Lock default <b>5 tADA</b>, vesting <b>3 menit</b> ke alamatmu sendiri (demo), sign di wallet.</li>
+<li>Tunggu ±30 detik, klik <b>Refresh locks</b>. Tunggu vesting berjalan (atau sampai End), klik <b>Claim vested</b>, sign lagi.</li>
+</ol>
+<div id="wallets"></div>
+<p id="walletStatus">Wallet belum terhubung.</p>
+<label>Jumlah lock (tADA) <input id="amount" type="number" value="5" min="2" step="0.5"></label>
+<label>Durasi vesting (menit) <input id="minutes" type="number" value="3" min="1" step="1"></label>
+<label>Beneficiary (yang boleh claim; default alamatmu) <input id="beneficiary" placeholder="addr_test1…"></label>
+<button id="lock">Lock tADA</button>
+<button id="refresh">Refresh locks</button>
+<p id="lastTx"></p>
+<h2>Lock milikmu</h2>
+<div id="locks">Connect wallet untuk melihat lock milikmu.</div>
+<h2>Log</h2>
+<pre id="log">VestPay preprod siap.</pre>
+<script src="./app.js"></script>
+</body></html>

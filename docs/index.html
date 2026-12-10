@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VestPay Preprod — Lock & Claim</title>
+<style>body{font-family:system-ui;max-width:760px;margin:2rem auto;padding:0 1rem;line-height:1.5}label{display:block;margin:.6rem 0}input{width:100%;padding:.5rem;box-sizing:border-box}button{padding:.6rem 1.1rem;margin:.3rem .3rem .3rem 0;cursor:pointer}.card{border:1px solid #bbb;border-radius:12px;padding:1rem;margin-top:1rem}pre{background:#111;color:#eee;padding:1rem;border-radius:12px;white-space:pre-wrap;max-height:320px;overflow:auto}code{word-break:break-all}</style></head>
+<body>
+<h1>VestPay — Preprod Lock &amp; Claim</h1>
+<p>Streamed payroll di Cardano <b>preprod</b> (test ADA saja, bukan uang asli).
+Chain data + submit via Koios preprod public API, <b>tanpa API key</b>.
+Validator: <code>addr_test1wqj2e2qpdq44khaapzswalng92sy7sgp72gqzgr6usy0cqc6n9tus</code></p>
+<ol>
+<li>Set Eternl/Lace ke <b>Preprod</b>, lalu Connect.</li>
+<li>Lock default <b>5 tADA</b>, vesting <b>3 menit</b> ke alamatmu sendiri (demo), sign di wallet.</li>
+<li>Tunggu ±30 detik, klik <b>Refresh locks</b>. Tunggu vesting berjalan (atau sampai End), klik <b>Claim vested</b>, sign lagi.</li>
+</ol>
+<div id="wallets"></div>
+<p id="walletStatus">Wallet belum terhubung.</p>
+<label>Jumlah lock (tADA) <input id="amount" type="number" value="5" min="2" step="0.5"></label>
+<label>Durasi vesting (menit) <input id="minutes" type="number" value="3" min="1" step="1"></label>
+<label>Beneficiary (yang boleh claim; default alamatmu) <input id="beneficiary" placeholder="addr_test1…"></label>
+<button id="lock">Lock tADA</button>
+<button id="refresh">Refresh locks</button>
+<p id="lastTx"></p>
+<h2>Lock milikmu</h2>
+<div id="locks">Connect wallet untuk melihat lock milikmu.</div>
+<h2>Log</h2>
+<pre id="log">VestPay preprod siap.</pre>
+<script src="./app.js"></script>
+</body></html>
