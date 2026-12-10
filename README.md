@@ -44,10 +44,12 @@ Linear Vesting.
 
 > Live page: https://ahoyyuhuy.github.io/vestpay-cardano/ — connect a
 > preprod wallet (Eternl/Lace), lock 5 tADA vesting over 3 minutes, sign;
-> wait, Refresh locks, Claim vested, sign again. Chain data and submission go
-> through the Koios preprod public API
-> (`https://preprod.koios.rest/api/v1`) — no API key or signup required.
-> `KOIOS_API_TOKEN` is optional, only for higher rate limits.
+> wait, Refresh locks, Claim vested, sign again. No API key or signup
+> required. Note: the Koios public tier restricts CORS (actual responses omit
+> `Access-Control-Allow-Origin`), so the page reads chain data direct-first
+> then via a public CORS proxy, falls back to bundled epoch-330 protocol
+> parameters/cost models, takes payer UTxOs from the CIP-30 wallet, and
+> submits through the wallet.
 
 ## Run
 

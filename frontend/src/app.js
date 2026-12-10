@@ -1,11 +1,65 @@
 
-import { BrowserWallet, KoiosProvider, TxBuilder, guard, mConStr0, output, resolvePaymentKeyHash, spend, validity, deserializeDatum } from "@meshsdk/core";
+import { BrowserWallet, TxBuilder, guard, mConStr0, output, resolvePaymentKeyHash, spend, validity, deserializeDatum } from "@meshsdk/core";
+import { FALLBACK_PARAMS, FALLBACK_COST_MODELS } from "./params.js";
 
 const SCRIPT_CODE = "59075b01010029800aba2aba1aba0aab9faab9eaab9dab9a488888896600264653001300800198041804800cdc3a400530080024888966002600460106ea800e2653001300d00198069807000cdc3a400091119912cc004c00c0062b3001300f37540150028b20208acc004c0200062b3001300f37540150028b20208b201a40342b30013001300c37540051332259800980198071baa0018cc00488966002600c60226ea800e264646600200200844b30010018a508acc004cdc79bae30180010038a51899801001180c800a02640586eb8c054c048dd5001c4c8cc004004008896600200314a115980099baf005301330170018a51899801001180c000a024405480824602660286028602860280032301330143014301400191809980a000a4444b300130073012375401d19800912cc004cdc8001000c5300103d87980008acc004cdc7801000c530103d87a80008a6103d87b8000404c809a4602e603060300032259800800c52000899b8048008cc008008c064005016488c8cc00400400c896600200314a31598009801980d000c4cc008008c06c00629410152030980098099baa30163013375400b301337540169111114c004c010012444b30013375e603e60386ea800c00a266ebcc020c070dd5001800c5282034912cc0040062946264b3001001899b8948000dd69804180e1baa301f002899912cc004cdc4a40006eb4c028c078dd5001456600264b300130130018a518acc004c060006266ebd300103d87980003300c375c601a603e6ea800cdd71806980f9baa0028a50407480e8c074dd5198059bae3021301e37540046eb8c084c078dd5000c4cc014014cc080004c08800e294101c45282038301f002301f0014074603e00280e2603a603a00291111919912cc0066002604660406ea804e6eb0c08cc09000a6eacc08c00d011456600266e20dd6980798101baa013375a602060406ea804e2b300130013758601860406ea804e264b3001301a3020375400315980099b8748010c080dd5180698109baa00a8994c004c8cc004004008896600200314bd7044cc89660033001002981498131baa00f980918131baa00f403113302800233004004001899802002000a048302700130280014095375a604a60446ea800a6eb0c0940292225980099b89375a602a604a6ea806000a29462b3001337126644646600200200844b30010018a40011332259800cc004c064c0acdd5001401a00a808a266e0120020018800a052302c00133002002302d00140a86050604a6ea8038c044c094dd50071806001c4cc03c00c96600264b30013375e98103d87a80003016302737540051323300100132330010013756602e60526ea8010896600200314bd7044c8cc88cc88cc00800800489660020031003899198191ba733032375200a66064605e00266064606000297ae0330030033034002303200140c06eacc0b400cdd718150009980180198178011816800a0562259800800c528c566002646644b30013371e911000028a5189919800800803912cc00400629422b3001325980099b8f375c6064605e6ea8004016266e3cdd7180e98179baa0010048a5040b4606200314a3133002002303200140b0817902a1bae302d001375c605a605c0026eb0c0b0006266004004605a00314a0813902a4528204a37586024604c6ea80662660206eb0c048c098dd500c919b89337026eb4c04cc09cdd5000cc004dd6980998139baa0019bad301630273754035375a602e604e6ea80692225980099b890070028a400115980099b890010078801c4cdc199b820033370200e00466e0400400902820504c004dd5980a98139baa0029bae302a30273754003375c602a604e6ea8006290002444466446600200200464646600200200c44b3001001801c4c8c96600266e440200062b30013371e01000313756606000500540b9133004004303400340b86eb8c0b8004c0c400502f0a5eb7bdb1808966002003003899192cc004cdc8803000c56600266e3c01800626eb4c0bc00a00a816a26600800860660068168dd718168009818000a05c452820488a50408c81186eb0c0900162c80fa2c80f8c08cc080dd5181198101baa30230028b203c8b203c8b203c30220013003003302130213021302100122646644b300198009802180b1baa0099bac3019301a0029bab3019003401d15980099b88375a600a602c6ea8024dd69803180b1baa0098acc004cdc41bad3006301637540126eb4c004c058dd5004c4c8c8cc8966002602600513259800980a180d1baa3009301b3754603c60366ea8016266e20008006266e240080050191bad301d301a3754007159800980700145284528a0304060602e6ea8004dd69801980c1baa00b301a301737546034602e6ea8004c06400a2c80a22c80a22c80a0c0600048c060c064c064c064c064c064004c05cc05cc05cc05cc05cc05cc04cdd5005a02245900d180818069baa002323300100137586022601c6ea8018896600200314c103d87a80008992cc004cdd7980998081baa001006899ba548000cc0480052f5c113300300330140024038602400280822c8058c030dd50040c024dd5001c590070c020004c00cdd5004452689b2b200201";
 const SCRIPT_ADDRESS = "addr_test1wqj2e2qpdq44khaapzswalng92sy7sgp72gqzgr6usy0cqc6n9tus";
 const $ = id => document.getElementById(id);
-const provider = new KoiosProvider("preprod", undefined);
 let wallet=null, walletName="", myAddress="", myKeyHash="";
+
+// Koios public tier restricts CORS: preflight answers with
+// Access-Control-Allow-Origin: *, but the actual GET/POST response omits it,
+// so a browser on github.io cannot read it (axios ERR_NETWORK). Reads therefore
+// go direct first, then via a public CORS proxy; protocol parameters and cost
+// models fall back to the bundled epoch-330 values, payer UTxOs come from the
+// CIP-30 wallet, and submission goes through the wallet — so Lock never
+// depends on the proxy.
+const KOIOS = "https://preprod.koios.rest/api/v1/";
+async function koios(path, opts){
+  try{
+    const r = await fetch(KOIOS+path, opts);
+    if(r.ok) return await r.json();
+    throw new Error("Koios HTTP "+r.status);
+  }catch(e){
+    const r = await fetch("https://corsproxy.link/?"+encodeURIComponent(KOIOS+path), opts);
+    if(!r.ok) throw new Error("Koios via CORS proxy HTTP "+r.status);
+    return await r.json();
+  }
+}
+function mapParams(d){
+  return {epoch:d.epoch_no,coinsPerUtxoSize:Number(d.coins_per_utxo_size),priceMem:d.price_mem,priceStep:d.price_step,minFeeA:d.min_fee_a,minFeeB:d.min_fee_b,keyDeposit:Number(d.key_deposit),maxTxSize:d.max_tx_size,maxValSize:d.max_val_size,poolDeposit:Number(d.pool_deposit),maxCollateralInputs:d.max_collateral_inputs,decentralisation:d.decentralisation,maxBlockSize:d.max_block_size,collateralPercent:d.collateral_percent,maxBlockHeaderSize:d.max_bh_size,minPoolCost:String(d.min_pool_cost),maxTxExMem:String(d.max_tx_ex_mem),maxTxExSteps:String(d.max_tx_ex_steps),maxBlockExMem:String(d.max_block_ex_mem),maxBlockExSteps:String(d.max_block_ex_steps),minFeeRefScriptCostPerByte:d.min_fee_ref_script_cost_per_byte};
+}
+let epochCache=null;
+async function epochParams(){
+  if(epochCache) return epochCache;
+  const [tip] = await koios("tip");
+  const [d] = await koios("epoch_params?_epoch_no="+tip.epoch_no);
+  epochCache = d; return d;
+}
+const provider = {
+  async fetchProtocolParameters(){
+    try{ return mapParams(await epochParams()); }
+    catch(e){ log("Koios params tidak terjangkau ("+(e?.message||e)+"), pakai fallback epoch "+FALLBACK_PARAMS.epoch+"."); return FALLBACK_PARAMS; }
+  },
+  async fetchCostModels(){
+    try{
+      const cm = (await epochParams()).cost_models;
+      return ["PlutusV1","PlutusV2","PlutusV3"].filter(v=>Array.isArray(cm[v])&&cm[v].length).map(v=>cm[v]);
+    }catch(e){ return FALLBACK_COST_MODELS; }
+  },
+  async fetchAddressUTxOs(address){
+    if(wallet && address===myAddress) return wallet.getUtxos();
+    const data = await koios("address_info",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({_addresses:[address]})});
+    return (data||[]).flatMap(info=>info.utxo_set||[]).map(u=>({
+      input:{txHash:u.tx_hash,outputIndex:u.tx_index},
+      output:{address,amount:[{unit:"lovelace",quantity:String(u.value)},...(u.asset_list||[]).map(a=>({unit:a.policy_id+a.asset_name,quantity:String(a.quantity)}))],dataHash:u.datum_hash??undefined,plutusData:u.inline_datum?.bytes??undefined,scriptHash:u.reference_script?.hash??undefined}
+    }));
+  },
+  async submitTx(tx){
+    if(wallet) return wallet.submitTx(tx);
+    throw new Error("Connect wallet dulu untuk submit.");
+  }
+};
 
 function log(msg){ const el=$("log"); el.textContent += `\n${new Date().toLocaleTimeString()} ${msg}`; el.scrollTop=el.scrollHeight; }
 function ada(l){ return (Number(l)/1e6).toFixed(6).replace(/0+$/,"").replace(/\.$/,"")+" tADA"; }
@@ -165,4 +219,4 @@ const pollTimer=setInterval(()=>{
       log("Tidak ada wallet CIP-30 terdeteksi. Unlock Eternl/Lace di browser ini, set Preprod, refresh.");
   }
 },1000);
-fetch("https://preprod.koios.rest/api/v1/tip").then(r=>r.json()).then(([t])=>log(`Koios preprod tip epoch ${t.epoch_no} block ${t.block_height} (tanpa API key).`)).catch(()=>log("Koios tip tidak terjangkau."));
+koios("tip").then(([t])=>log(`Koios preprod tip epoch ${t.epoch_no} block ${t.block_height} (tanpa API key).`)).catch(()=>log("Koios tip tidak terjangkau; params fallback epoch "+FALLBACK_PARAMS.epoch+" siap."));
