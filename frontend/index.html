@@ -13,8 +13,9 @@ own wallet (CIP-30) against the <code>vestpay</code> validator.</p>
 <label>Start <input id="start" type="datetime-local"></label>
 <label>End <input id="end" type="datetime-local"></label>
 <label>Recovery (after end) <input id="recovery" type="datetime-local"></label>
-<label>Preprod provider key (Blockfrost/Demeter, stays in your browser)
-<input id="key" type="password" placeholder="preprod…"></label>
+<p>Chain data: <b>Koios preprod public API</b>
+(<code>https://preprod.koios.rest/api/v1</code>) — no API key or signup
+required. <span id="tip">Checking chain tip…</span></p>
 <button id="connect">Connect wallet (CIP-30)</button>
 <div class="card" id="out">Fill the schedule.</div>
 <script>
@@ -34,6 +35,11 @@ function render(){
 }
 document.querySelectorAll('input').forEach(i=>i.addEventListener('input',render));
 render(); setInterval(render,1000);
+fetch('https://preprod.koios.rest/api/v1/tip')
+  .then(r=>{if(!r.ok)throw new Error(r.status);return r.json();})
+  .then(([tip])=>{$('tip').textContent=
+    `Live tip: epoch ${tip.epoch_no}, block ${tip.block_height}, slot ${tip.abs_slot}.`;})
+  .catch(()=>{$('tip').textContent='Koios tip unavailable right now (schedule math still works offline).';});
 $('connect').onclick=async()=>{
   const wallets=window.cardano?Object.keys(window.cardano):[];
   if(!wallets.length){alert('No CIP-30 wallet found. Install a Cardano wallet set to preprod.');return;}

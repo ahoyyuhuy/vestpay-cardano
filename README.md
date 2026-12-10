@@ -42,8 +42,10 @@ Linear Vesting.
   gate remain in the repo from the cardano-init template.
 
 > Note: a live preprod lock/claim transaction still needs a funded preprod
-> wallet and a Blockfrost/Demeter preprod key supplied by the operator
-> (see `.env.example`). No keys are committed.
+> wallet (test ADA from the Cardano faucet). Chain data and submission go
+> through the Koios preprod public API
+> (`https://preprod.koios.rest/api/v1`) — no API key or signup required.
+> `KOIOS_API_TOKEN` is optional, only for higher rate limits.
 
 ## Run
 
@@ -53,8 +55,8 @@ just test       # validator tests + off-chain tests + devnet integration
 just frontend   # http://localhost:4173 — preprod schedule viewer
 ```
 
-Copy `.env.example` values into your environment: a Blockfrost preprod key
-or Demeter preprod key is accepted; never commit it.
+No provider key is needed: the default provider is Koios preprod public
+API. See `.env.example` for the optional `KOIOS_API_TOKEN`.
 
 ## Business angle
 
