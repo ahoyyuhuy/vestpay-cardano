@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VestPay — streamed payroll on Cardano</title>
+<style>body{font-family:system-ui;max-width:720px;margin:2rem auto;padding:0 1rem;line-height:1.5}label{display:block;margin:.6rem 0}input{width:100%;padding:.5rem}button{padding:.6rem 1.2rem;margin-top:.6rem}.card{border:1px solid #ccc;border-radius:12px;padding:1rem;margin-top:1rem}progress{width:100%}</style></head>
+<body>
+<h1>VestPay</h1>
+<p>Streamed payroll / contributor vesting for small Cardano teams, built on
+ContractsLibrary Linear Vesting. Network: <b>preprod</b>. Enter a schedule to
+see vested / claimable amounts live; locking and claiming are signed by your
+own wallet (CIP-30) against the <code>vestpay</code> validator.</p>
+<label>Total ADA <input id="total" type="number" value="100" min="1"></label>
+<label>Start <input id="start" type="datetime-local"></label>
+<label>End <input id="end" type="datetime-local"></label>
+<label>Recovery (after end) <input id="recovery" type="datetime-local"></label>
+<label>Preprod provider key (Blockfrost/Demeter, stays in your browser)
+<input id="key" type="password" placeholder="preprod…"></label>
+<button id="connect">Connect wallet (CIP-30)</button>
+<div class="card" id="out">Fill the schedule.</div>
+<script>
+const $=id=>document.getElementById(id);
+const now=new Date(); const iso=d=>d.toISOString().slice(0,16);
+$('start').value=iso(now); $('end').value=iso(new Date(now.getTime()+30*864e5));
+$('recovery').value=iso(new Date(now.getTime()+37*864e5));
+function render(){
+  const total=Number($('total').value)*1e6, start=Date.parse($('start').value),
+        end=Date.parse($('end').value), t=Date.now();
+  if(!(start<end)||!(total>0)){$('out').textContent='Invalid schedule.';return;}
+  const vested=t<=start?0:t>=end?total:Math.floor(total*(t-start)/(end-start));
+  $('out').innerHTML=`<progress value="${vested}" max="${total}"></progress>
+  <p>Vested: <b>${(vested/1e6).toFixed(6)} ADA</b> of ${total/1e6} ADA
+  (${(100*vested/total).toFixed(2)}%)<br>Still locked: ${((total-vested)/1e6).toFixed(6)} ADA<br>
+  Ends: ${new Date(end).toLocaleString()}</p>`;
+}
+document.querySelectorAll('input').forEach(i=>i.addEventListener('input',render));
+render(); setInterval(render,1000);
+$('connect').onclick=async()=>{
+  const wallets=window.cardano?Object.keys(window.cardano):[];
+  if(!wallets.length){alert('No CIP-30 wallet found. Install a Cardano wallet set to preprod.');return;}
+  try{const api=await window.cardano[wallets[0]].enable();
+      const net=await api.getNetworkId();
+      alert(net===0?'Wallet connected on a testnet (preprod expected).':'Wallet is on mainnet — switch to preprod.');}
+  catch(e){alert('Wallet connection declined.');}
+};
+</script></body></html>

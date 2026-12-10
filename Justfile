@@ -49,3 +49,7 @@ clean:
     just -f devnet/Justfile clean
     rm -f blueprint/plutus.json
     @echo '{{BOLD + GREEN}}✓ Clean complete{{NORMAL}}'
+
+# Frontend (preprod schedule viewer + CIP-30 connect)
+frontend:
+    python3 -m http.server 4173 --directory frontend
